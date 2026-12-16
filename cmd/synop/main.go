@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"github.com/michalq/imgw/internal/adapters"
 	"github.com/michalq/imgw/internal/config"
@@ -37,10 +38,25 @@ func main() {
 						Required: true,
 						Usage:    "Directory where to save raw data",
 					},
+					&cli.DurationFlag{
+						Name:  "delay",
+						Value: time.Second,
+						Usage: "Delay between consecutive file downloads (e.g. 500ms, 1s, 2m)",
+					},
+					&cli.StringFlag{
+						Name:  "manifest",
+						Value: "",
+						Usage: "Path to manifest JSON with already downloaded files (default: <raw-dir>/manifest.json)",
+					},
 				},
 				Action: func(ctx context.Context, c *cli.Command) error {
 					outFolder := c.String("raw-dir")
-					if err := synop.SynopDataDownloader(debug, baseSynopData, outFolder); err != nil {
+					opts := synop.DownloaderOptions{
+						Debug:        debug,
+						Delay:        c.Duration("delay"),
+						ManifestPath: c.String("manifest"),
+					}
+					if err := synop.SynopDataDownloader(ctx, baseSynopData, outFolder, opts); err != nil {
 						log.Fatal(err)
 					}
 					return nil

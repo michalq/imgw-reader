@@ -1,6 +1,7 @@
 package synop
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -9,40 +10,103 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/gocolly/colly/v2"
 )
 
-func SynopDataDownloader(debug bool, baseUrl, outFolder string) error {
+// DownloaderOptions configures SynopDataDownloader.
+type DownloaderOptions struct {
+	Debug bool
+	// Delay between consecutive file downloads.
+	Delay time.Duration
+	// ManifestPath is a JSON file storing already downloaded files.
+	// Defaults to <outFolder>/manifest.json.
+	ManifestPath string
+}
+
+// SynopDataDownloader crawls baseUrl, collects all zip files from year folders and
+// downloads them one by one, waiting opts.Delay between downloads. Files already
+// present in the manifest are skipped.
+func SynopDataDownloader(ctx context.Context, baseUrl, outFolder string, opts DownloaderOptions) error {
+	if err := os.MkdirAll(outFolder, 0o755); err != nil {
+		return fmt.Errorf("creating out folder: %w", err)
+	}
+	if opts.ManifestPath == "" {
+		opts.ManifestPath = filepath.Join(outFolder, "manifest.json")
+	}
+	manifest, err := LoadManifest(opts.ManifestPath)
+	if err != nil {
+		return err
+	}
+
+	urls, errs := collectZipUrls(baseUrl)
+
+	pending := make([]string, 0, len(urls))
+	for _, u := range urls {
+		if manifest.Has(u) {
+			if opts.Debug {
+				fmt.Println("Skipping (in manifest)", u)
+			}
+			continue
+		}
+		pending = append(pending, u)
+	}
+	if opts.Debug {
+		fmt.Printf("Found %d files, %d already downloaded, %d to download\n", len(urls), len(urls)-len(pending), len(pending))
+	}
+
+	for i, fileUrl := range pending {
+		if i > 0 && opts.Delay > 0 {
+			select {
+			case <-ctx.Done():
+				return errors.Join(append(errs, ctx.Err())...)
+			case <-time.After(opts.Delay):
+			}
+		}
+		if opts.Debug {
+			fmt.Printf("[%d/%d] Downloading %s\n", i+1, len(pending), fileUrl)
+		}
+		entry, err := downloadFile(ctx, fileUrl, outFolder)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("download file %s error: %w", fileUrl, err))
+			continue
+		}
+		if err := manifest.Add(entry); err != nil {
+			return errors.Join(append(errs, fmt.Errorf("saving manifest: %w", err))...)
+		}
+	}
+
+	return errors.Join(errs...)
+}
+
+// collectZipUrls returns unique zip URLs found in year folders under baseUrl.
+func collectZipUrls(baseUrl string) ([]string, []error) {
 	errs := make([]error, 0)
+	urls := make([]string, 0)
+	seen := map[string]bool{}
 	c := colly.NewCollector()
 	c.OnHTML(`td>a`, func(e *colly.HTMLElement) {
-		fileUrl := e.Request.AbsoluteURL(e.Attr("href"))
-		if IsYearFolder(fileUrl) {
-			data := colly.NewCollector()
-			data.OnHTML("a", func(e *colly.HTMLElement) {
-				fileUrl := e.Request.AbsoluteURL(e.Attr("href"))
-				if isZip(fileUrl) {
-					if debug {
-						fmt.Println("Downloading", fileUrl)
-					}
-					go func(fileUrl string) {
-						if err := downloadFile(fileUrl, outFolder); err != nil {
-							errs = append(errs, fmt.Errorf("download file %s error: %v", fileUrl, err))
-						}
-					}(fileUrl)
-				}
-			})
-			if err := data.Visit(fileUrl); err != nil {
-				errs = append(errs, fmt.Errorf("visit %s error: %v", fileUrl, err))
+		folderUrl := e.Request.AbsoluteURL(e.Attr("href"))
+		if !IsYearFolder(folderUrl) {
+			return
+		}
+		data := colly.NewCollector()
+		data.OnHTML("a", func(e *colly.HTMLElement) {
+			fileUrl := e.Request.AbsoluteURL(e.Attr("href"))
+			if isZip(fileUrl) && !seen[fileUrl] {
+				seen[fileUrl] = true
+				urls = append(urls, fileUrl)
 			}
+		})
+		if err := data.Visit(folderUrl); err != nil {
+			errs = append(errs, fmt.Errorf("visit %s error: %v", folderUrl, err))
 		}
 	})
 	if err := c.Visit(baseUrl); err != nil {
 		errs = append(errs, fmt.Errorf("visit %s error: %v", baseUrl, err))
 	}
-
-	return errors.Join(errs...)
+	return urls, errs
 }
 
 func isZip(fileUrl string) bool {
@@ -61,27 +125,45 @@ func IsYearFolder(fileUrl string) bool {
 	return false
 }
 
-func downloadFile(fileUrl, outFolder string) error {
-	resp, err := http.Get(fileUrl)
+func downloadFile(ctx context.Context, fileUrl, outFolder string) (ManifestEntry, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fileUrl, nil)
 	if err != nil {
-		return fmt.Errorf("getting file: %w", err)
+		return ManifestEntry{}, fmt.Errorf("creating request: %w", err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return ManifestEntry{}, fmt.Errorf("getting file: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("bad status: %s", resp.Status)
+		return ManifestEntry{}, fmt.Errorf("bad status: %s", resp.Status)
 	}
 
 	filename := filepath.Base(fileUrl)
-	f, err := os.Create(outFolder + filename)
+	target := filepath.Join(outFolder, filename)
+	// Write to a temp file first so an interrupted download never leaves a partial zip.
+	tmp, err := os.CreateTemp(outFolder, "."+filename+".*.part")
 	if err != nil {
-		return fmt.Errorf("creating file: %w", err)
+		return ManifestEntry{}, fmt.Errorf("creating file: %w", err)
 	}
-	defer f.Close()
+	defer os.Remove(tmp.Name())
 
-	_, err = io.Copy(f, resp.Body)
+	size, err := io.Copy(tmp, resp.Body)
 	if err != nil {
-		return fmt.Errorf("copying file: %w", err)
+		tmp.Close()
+		return ManifestEntry{}, fmt.Errorf("copying file: %w", err)
 	}
-	return nil
+	if err := tmp.Close(); err != nil {
+		return ManifestEntry{}, fmt.Errorf("closing file: %w", err)
+	}
+	if err := os.Rename(tmp.Name(), target); err != nil {
+		return ManifestEntry{}, fmt.Errorf("renaming file: %w", err)
+	}
+	return ManifestEntry{
+		Url:          fileUrl,
+		File:         filename,
+		Size:         size,
+		DownloadedAt: time.Now().UTC(),
+	}, nil
 }

@@ -5,4 +5,5 @@ identifier.sqlite
 .idea/*
 site/*
 
+checkpoint.json
 synop_cli
