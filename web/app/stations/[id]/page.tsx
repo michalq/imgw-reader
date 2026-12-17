@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getMonthlyPrecipitation, getStation, getYearlyTemperature } from "@/lib/db";
@@ -7,14 +6,9 @@ import TemperatureChart from "./TemperatureChart";
 
 export default function StationPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main>
-      <Link href="/" className="small">
-        ← Wszystkie stacje
-      </Link>
-      <Suspense fallback={<StationSkeleton />}>
-        <Station params={params} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<StationSkeleton />}>
+      <Station params={params} />
+    </Suspense>
   );
 }
 

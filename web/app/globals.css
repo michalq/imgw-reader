@@ -105,3 +105,69 @@ details table { margin-top: 8px; font-size: 13px; }
 .table-scroll { max-height: 320px; overflow: auto; }
 
 .skeleton { height: 360px; border-radius: 8px; background: var(--surface-0); }
+
+.sort-button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  font: inherit;
+}
+.sort-button:hover { color: var(--text-primary); }
+.sort-button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; border-radius: 2px; }
+.sort-icon { font-size: 10px; opacity: 0.4; }
+.sort-icon.active { opacity: 1; color: var(--text-primary); }
+
+/* Station details: names list on the left, charts on the right. */
+.station-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+.station-main { max-width: none; margin: 0; padding: 8px 0 0; }
+
+.sidebar {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sidebar nav { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.sidebar-search { width: 100%; }
+.sidebar-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  min-height: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.sidebar-list a {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.sidebar-list a:hover { background: var(--surface-0); text-decoration: none; }
+.sidebar-list a.active {
+  background: #1b64be; /* palette blue 550: ~5.8:1 with white text */
+  color: #ffffff;
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .station-layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: none; }
+  .sidebar-list { max-height: 220px; }
+}
