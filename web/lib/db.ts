@@ -2,9 +2,9 @@ import "server-only";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { connection } from "next/server";
-import type { MonthlyPrecipitation, Station, YearlyTemperature } from "./types";
+import type { MonthlyPrecipitation, MonthlyTemperature, Station, YearlyTemperature } from "./types";
 
-export type { MonthlyPrecipitation, Station, YearlyTemperature };
+export type { MonthlyPrecipitation, MonthlyTemperature, Station, YearlyTemperature };
 
 // Path to the sqlite file produced by `synop_cli import`.
 // Defaults to the repo-level identifier.sqlite (one directory above web/).
@@ -53,7 +53,9 @@ export async function getYearlyTemperature(stationId: string): Promise<YearlyTem
   await connection();
   return plain<YearlyTemperature>(getDb()
     .prepare(
-      `SELECT y AS year, AVG(t) AS avg, MIN(tmin) AS min, MAX(tmax) AS max
+      `SELECT y AS year, AVG(t) AS avg, MIN(tmin) AS min, MAX(tmax) AS max,
+              SUM(tmax > 10) AS above10, SUM(tmax > 20) AS above20, SUM(tmax > 25) AS above25,
+              SUM(tmin < 0) AS frostDays
        FROM measurements
        WHERE stationId = ?
        GROUP BY y
@@ -68,6 +70,19 @@ export async function getMonthlyPrecipitation(stationId: string): Promise<Monthl
   return plain<MonthlyPrecipitation>(getDb()
     .prepare(
       `SELECT y AS year, m AS month, AVG(precipitation_mm) AS avgDaily, SUM(precipitation_mm) AS total, COUNT(*) AS days
+       FROM measurements
+       WHERE stationId = ?
+       GROUP BY y, m
+       ORDER BY y, m`,
+    )
+    .all(stationId));
+}
+
+export async function getMonthlyTemperature(stationId: string): Promise<MonthlyTemperature[]> {
+  await connection();
+  return plain<MonthlyTemperature>(getDb()
+    .prepare(
+      `SELECT y AS year, m AS month, AVG(t) AS avg, COUNT(*) AS days
        FROM measurements
        WHERE stationId = ?
        GROUP BY y, m

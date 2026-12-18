@@ -171,3 +171,39 @@ details table { margin-top: 8px; font-size: 13px; }
   .sidebar { position: static; max-height: none; }
   .sidebar-list { max-height: 220px; }
 }
+
+/* Ordinal blue ramp (thresholds): validated with validate_palette.js --ordinal in both modes. */
+:root {
+  --ord-1: #84b9f3; --ord-2: #257de0; --ord-3: #0f4a96;
+  /* Sequential blue ramp, old → new years; light end recedes toward the surface. */
+  --seq-0: #cce3fd; --seq-1: #b6d5f8; --seq-2: #9dc8f7; --seq-3: #84b9f3; --seq-4: #6aabf1;
+  --seq-5: #519ced; --seq-6: #338ced; --seq-7: #257de0; --seq-8: #2370cd; --seq-9: #1b64be;
+  --seq-10: #1757ac; --seq-11: #0f4a96; --seq-12: #0e3d7e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ord-1: #1757ac; --ord-2: #338ced; --ord-3: #9dc8f7;
+    --seq-0: #0e3d7e; --seq-1: #0f4a96; --seq-2: #1757ac; --seq-3: #1b64be; --seq-4: #2370cd;
+    --seq-5: #257de0; --seq-6: #338ced; --seq-7: #519ced; --seq-8: #6aabf1; --seq-9: #84b9f3;
+    --seq-10: #9dc8f7; --seq-11: #b6d5f8; --seq-12: #cce3fd;
+  }
+}
+.key-gradient {
+  width: 48px; height: 6px; border-radius: 3px; display: inline-block;
+  background: linear-gradient(to right, var(--seq-0), var(--seq-6), var(--seq-12));
+}
+
+/* Chart anchors: a "#" link beside each chart title, shown on hover/focus. */
+.card[id] { scroll-margin-top: 16px; }
+.chart-title { display: flex; align-items: baseline; gap: 8px; }
+.anchor-link {
+  color: var(--text-secondary);
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.card:hover .anchor-link, .anchor-link:focus-visible { opacity: 1; }
+.anchor-link:hover { color: var(--link); text-decoration: none; }
+.anchor-copied { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.card:target { border-color: var(--link); }
+@media (hover: none) { .anchor-link { opacity: 1; } }

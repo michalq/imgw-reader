@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { linearTrend } from "@/lib/regression";
 import type { YearlyTemperature } from "@/lib/types";
+import ChartTitle, { CHART_ANCHORS } from "./ChartTitle";
 import { fmt1, fmt2, fmtTick, signed } from "./format";
 
 type Row = YearlyTemperature & { range: [number, number]; fit?: number; ci?: [number, number] };
@@ -31,18 +32,18 @@ export default function TemperatureChart({ data }: { data: YearlyTemperature[] }
 
   if (data.length === 0) {
     return (
-      <section className="card">
-        <h2>Średnia roczna temperatura</h2>
+      <section className="card" id={CHART_ANCHORS.temperature}>
+        <ChartTitle anchor={CHART_ANCHORS.temperature}>Średnia roczna temperatura</ChartTitle>
         <p className="muted">Brak pełnych lat pomiarowych dla tej stacji.</p>
       </section>
     );
   }
 
   return (
-    <section className="card">
+    <section className="card" id={CHART_ANCHORS.temperature}>
       <div className="card-head">
         <div>
-          <h2>Średnia roczna temperatura</h2>
+          <ChartTitle anchor={CHART_ANCHORS.temperature}>Średnia roczna temperatura</ChartTitle>
           <div className="muted small">
             Średnia z zakresem min–max i trendem liniowym
             {slope !== undefined && <> · trend {signed(slope)} °C na dekadę</>}

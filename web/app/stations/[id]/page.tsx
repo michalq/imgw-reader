@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getMonthlyPrecipitation, getStation, getYearlyTemperature } from "@/lib/db";
+import { getMonthlyPrecipitation, getMonthlyTemperature, getStation, getYearlyTemperature } from "@/lib/db";
+import FrostDaysChart from "./FrostDaysChart";
+import MonthlyDistributionChart from "./MonthlyDistributionChart";
 import PrecipitationChart from "./PrecipitationChart";
 import TemperatureChart from "./TemperatureChart";
+import WarmDaysChart from "./WarmDaysChart";
 
 export default function StationPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -17,8 +20,9 @@ async function Station({ params }: { params: Promise<{ id: string }> }) {
   const station = await getStation(id);
   if (!station) notFound();
 
-  const [temperature, precipitation] = await Promise.all([
+  const [temperature, monthlyTemperature, precipitation] = await Promise.all([
     getYearlyTemperature(id),
+    getMonthlyTemperature(id),
     getMonthlyPrecipitation(id),
   ]);
 
@@ -29,6 +33,9 @@ async function Station({ params }: { params: Promise<{ id: string }> }) {
         Kod {station.id} · pomiary od {station.oldest} do {station.newest}
       </p>
       <TemperatureChart data={temperature} />
+      <MonthlyDistributionChart data={monthlyTemperature} />
+      <WarmDaysChart data={temperature} />
+      <FrostDaysChart data={temperature} />
       <PrecipitationChart data={precipitation} />
     </>
   );
