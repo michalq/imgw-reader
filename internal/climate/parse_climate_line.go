@@ -115,7 +115,7 @@ func ParseClimateLine(l []string) (*Daily, error) {
 	}
 	insolationH, err := parseFloat(l[USL])
 	if err != nil {
-		return nil, fmt.Errorf("error parsing snowHeight: %w", err)
+		return nil, fmt.Errorf("error parsing insolation: %w", err)
 	}
 
 	stationName, err := charmap.Windows1250.NewDecoder().
@@ -145,5 +145,6 @@ func ParseClimateLine(l []string) (*Daily, error) {
 		SnowDepthStatus:     MeasurementStatus(l[WPKSN]),
 		HailDurationH:       0,
 		InsolationH:         float32(insolationH),
+		InsolationHStatus:   MeasurementStatus(l[WUSL]),
 	}, nil
 }

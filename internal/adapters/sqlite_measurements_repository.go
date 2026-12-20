@@ -100,10 +100,18 @@ func (s *SqliteMeasurementsRepository) AddMeasurements(
 		if daily.AvgTempStatus.Available() {
 			avgTemp = &daily.AvgTemp
 		}
+		var minGroundTemp *float32 = nil
+		if daily.MinGroundTempStatus.Available() {
+			minGroundTemp = &daily.MinGroundTemp
+		}
+		var insolationH *float32 = nil
+		if daily.InsolationHStatus.Available() {
+			insolationH = &daily.InsolationH
+		}
 		_, err := stmt.Exec(
 			daily.StationId, daily.Date(), daily.Year, daily.Month, daily.Day,
 			avgTemp, maxTemp, minTemp, daily.Precipitation, snowDepthCm, snowDepthAvailable,
-			daily.PrecipitationType, daily.MinGroundTemp, daily.InsolationH,
+			daily.PrecipitationType, minGroundTemp, insolationH,
 		)
 		if err != nil {
 			return fmt.Errorf("failed to insert measurement: %w", err)

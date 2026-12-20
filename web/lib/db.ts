@@ -45,7 +45,7 @@ export async function getStation(id: string): Promise<Station | undefined> {
   return r && { id: r.id, name: r.name, oldest: dateOnly(r.oldestMeasure), newest: dateOnly(r.newestMeasure) };
 }
 
-// Minimum days of data for a year to count. Drops incomplete first/current years,
+// Minimum days with t, tmin and tmax measured (unmeasured values are NULL) for a year to count. Drops incomplete first/current years,
 // which would otherwise skew the average (pyplots hard-codes `y != 2026` instead).
 const MIN_DAYS_IN_YEAR = 360;
 
@@ -59,10 +59,10 @@ export async function getYearlyTemperature(stationId: string): Promise<YearlyTem
        FROM measurements
        WHERE stationId = ?
        GROUP BY y
-       HAVING COUNT(*) >= ?
+       HAVING COUNT(t) >= ? AND COUNT(tmin) >= ? AND COUNT(tmax) >= ?
        ORDER BY y`,
     )
-    .all(stationId, MIN_DAYS_IN_YEAR));
+    .all(stationId, MIN_DAYS_IN_YEAR, MIN_DAYS_IN_YEAR, MIN_DAYS_IN_YEAR));
 }
 
 export async function getMonthlyPrecipitation(stationId: string): Promise<MonthlyPrecipitation[]> {
@@ -82,10 +82,11 @@ export async function getMonthlyTemperature(stationId: string): Promise<MonthlyT
   await connection();
   return plain<MonthlyTemperature>(getDb()
     .prepare(
-      `SELECT y AS year, m AS month, AVG(t) AS avg, COUNT(*) AS days
+      `SELECT y AS year, m AS month, AVG(t) AS avg, COUNT(t) AS days
        FROM measurements
        WHERE stationId = ?
        GROUP BY y, m
+       HAVING COUNT(t) > 0
        ORDER BY y, m`,
     )
     .all(stationId));

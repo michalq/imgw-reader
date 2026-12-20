@@ -71,5 +71,7 @@ func ParseSynopLine(l []string) (*Daily, error) {
 		PrecipitationType:   PrecipitationType(l[15]),
 		SnowDepthCm:         float32(snowDepthCm),
 		SnowDepthStatus:     MeasurementStatus(l[17]),
+		// Synop files carry no insolation column.
+		InsolationHStatus: NoMeasurement,
 	}, nil
 }

@@ -95,6 +95,8 @@ type Daily struct {
 	HailDurationH float32
 	// InsolationH Nasłonecznienie [godziny]
 	InsolationH float32
+	// InsolationHStatus Status pomiaru USL
+	InsolationHStatus MeasurementStatus
 	// HailDurationHStatus Status pomiaru czasu trwania gradu.
 	HailDurationHStatus MeasurementStatus
 }
