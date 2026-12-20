@@ -6,3 +6,4 @@ identifier.sqlite
 site/*
 
 synop_cli
+checkpoint.json
