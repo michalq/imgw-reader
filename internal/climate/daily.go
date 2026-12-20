@@ -91,6 +91,12 @@ type Daily struct {
 	SnowDepthCm float32
 	// SnowDepthStatus Status pomiaru PKSN                     1
 	SnowDepthStatus MeasurementStatus
+	// HailDurationH Czas trwania gradu w godzinach.
+	HailDurationH float32
+	// InsolationH Nasłonecznienie [godziny]
+	InsolationH float32
+	// HailDurationHStatus Status pomiaru czasu trwania gradu.
+	HailDurationHStatus MeasurementStatus
 }
 
 // Date formatted in Y-M-D

@@ -15,11 +15,7 @@ func NewDatabasePersister(repo MeasurementsRepository) *DatabasePersister {
 }
 
 func (d *DatabasePersister) Setup(ctx context.Context) error {
-	err := d.repo.Setup(ctx)
-	if err != nil {
-		return err
-	}
-	return nil
+	return d.repo.Setup(ctx)
 }
 
 func (d *DatabasePersister) Persist(ctx context.Context, measurements climate.List) error {

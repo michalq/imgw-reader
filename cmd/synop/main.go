@@ -92,7 +92,7 @@ func main() {
 							log.Fatalf("cannot persist measurements %+v", err)
 						}
 						if err := p.PersistStations(ctx, stations); err != nil {
-							log.Fatalf("cannot persist measurements %+v", err)
+							log.Fatalf("cannot persist stations %+v", err)
 						}
 					}
 					return nil

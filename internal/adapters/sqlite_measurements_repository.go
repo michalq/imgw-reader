@@ -41,7 +41,10 @@ create table measurements
     tmin      float,
     precipitation_mm float,
 	snow_depth_cm float,
-	snow_depth_available integer
+	snow_depth_available integer,
+	precipitation_type text, 
+	min_ground_temp float, 
+	insolation_h float
 );
 
 drop table if exists stations;
@@ -66,17 +69,41 @@ func (s *SqliteMeasurementsRepository) AddMeasurements(
 	if err != nil {
 		return fmt.Errorf("failed to start transaction: %w", err)
 	}
-	stmt, err := tx.Prepare(`insert into measurements (stationId, day, y, m, d, t, tmax, tmin, precipitation_mm, snow_depth_cm, snow_depth_available) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	stmt, err := tx.Prepare(`insert into measurements (
+	stationId, day, y, m, d, 
+    t, tmax, tmin, precipitation_mm, snow_depth_cm, snow_depth_available,
+    precipitation_type, min_ground_temp, insolation_h
+) values (
+	?, ?, ?, ?, ?, 
+    ?, ?, ?, ?, ?, ?,
+    ?, ?, ?
+)`)
 	if err != nil {
 		return fmt.Errorf("failed to prepare statement: %w", err)
 	}
 	for _, daily := range measurements {
+		var snowDepthCm *float32 = nil
 		snowDepthAvailable := 0
 		if daily.SnowDepthStatus.Available() {
+			snowDepthCm = &daily.SnowDepthCm
 			snowDepthAvailable = 1
 		}
+		var maxTemp *float32 = nil
+		if daily.MaxTempStatus.Available() {
+			maxTemp = &daily.MaxTemp
+		}
+		var minTemp *float32 = nil
+		if daily.MinTempStatus.Available() {
+			minTemp = &daily.MinTemp
+		}
+		var avgTemp *float32 = nil
+		if daily.AvgTempStatus.Available() {
+			avgTemp = &daily.AvgTemp
+		}
 		_, err := stmt.Exec(
-			daily.StationId, daily.Date(), daily.Year, daily.Month, daily.Day, daily.AvgTemp, daily.MaxTemp, daily.MinTemp, daily.Precipitation, daily.SnowDepthCm, snowDepthAvailable,
+			daily.StationId, daily.Date(), daily.Year, daily.Month, daily.Day,
+			avgTemp, maxTemp, minTemp, daily.Precipitation, snowDepthCm, snowDepthAvailable,
+			daily.PrecipitationType, daily.MinGroundTemp, daily.InsolationH,
 		)
 		if err != nil {
 			return fmt.Errorf("failed to insert measurement: %w", err)
