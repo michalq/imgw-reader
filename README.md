@@ -13,7 +13,8 @@ We then need to import it to sqlite.
 # Running
 
 ```
-./synop_cli download --raw-dir ./raw/synop
+mkdir out & touch out/out.csv
+./synop_cli download --raw-dir ./raw/synop --manifest checkpoint.json
 ./synop_cli import --raw-dir ./raw/synop --out ./out/out.csv
 ```
 

@@ -14,3 +14,7 @@ docs:
 
 docs-deploy:
 	mkdocs gh-deploy
+
+.PHONY: web
+web:
+	cd web && npm install && npm run dev
